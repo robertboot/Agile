@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuickBooksSync } from "./QuickBooksSync";
 import { formatCents } from "@agile/shared";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -121,6 +122,8 @@ export default async function AdminOrderBoardPage({
           Invoices auto-create when an order reaches “Invoiced”.
         </span>
       </div>
+
+      {qboConfigured() && qbo.connected && <QuickBooksSync />}
 
       {/* Pre-purchase deals — bulk credit, billed once; pulls draw it down */}
       {(deals ?? []).length > 0 && (

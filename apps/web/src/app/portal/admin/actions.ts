@@ -11,7 +11,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActionResult } from "@/app/portal/actions";
 import { resolveLineInputs, type QuoteItemInput } from "@/lib/pricing-resolver";
-import { qboCreateInvoiceForOrder, qboRecordPayment, qboVoidInvoiceForOrder } from "@/lib/integrations/quickbooks";
+import {
+  qboCreateInvoiceForOrder,
+  qboInvoiceBalances,
+  qboRecordPayment,
+  qboVoidInvoiceForOrder,
+} from "@/lib/integrations/quickbooks";
 import { HOUSE_ACCOUNT_OWNER_ID } from "@/lib/house-account";
 
 // ---------------------------------------------------------------------------
@@ -875,4 +880,114 @@ export async function repBusinessCardUrl(repId: string): Promise<string | null> 
     .from("business-cards")
     .createSignedUrl(data.business_card_path, 120);
   return signed?.signedUrl ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// QuickBooks payment reconciliation
+// ---------------------------------------------------------------------------
+
+export interface QboPaymentRow {
+  orderId: string;
+  invoiceNumber: string | null;
+  practice: string;
+  patient: string | null;
+  billedCents: number;
+  /** Already booked in the portal. */
+  collectedCents: number;
+  /** Paid according to QuickBooks: invoice total less its balance. */
+  qboPaidCents: number;
+  /** What this sync would book — qboPaidCents less what is already booked. */
+  deltaCents: number;
+}
+
+/**
+ * What QuickBooks says has been paid that the portal has not booked yet.
+ *
+ * Read-only: nothing is written and nothing is pushed to QuickBooks. Call
+ * syncQuickBooksPayments to apply it.
+ */
+export async function previewQuickBooksPayments(): Promise<{
+  ok: boolean;
+  rows?: QboPaymentRow[];
+  error?: string;
+}> {
+  await requireAdmin();
+  const balances = await qboInvoiceBalances();
+  if (balances.size === 0) {
+    return { ok: false, error: "QuickBooks returned no invoices — is it still connected?" };
+  }
+
+  const db = createAdminClient();
+  const { data: orders } = await db
+    .from("orders")
+    .select(
+      "id, qbo_invoice_id, qbo_invoice_number, patient_name, gross_collected_cents, providers(practice_name), order_items(billed_cents)",
+    )
+    .not("qbo_invoice_id", "is", null)
+    .is("deleted_at", null);
+
+  const rows: QboPaymentRow[] = [];
+  for (const o of orders ?? []) {
+    const bal = balances.get(o.qbo_invoice_id as string);
+    if (!bal) continue; // invoice no longer in QuickBooks
+    // QuickBooks reports dollars; everything here is cents.
+    const qboPaidCents = Math.round((bal.total - bal.balance) * 100);
+    const collectedCents = Number(o.gross_collected_cents ?? 0);
+    const deltaCents = qboPaidCents - collectedCents;
+    if (deltaCents <= 0) continue; // already booked, or a refund we won't guess at
+    rows.push({
+      orderId: o.id as string,
+      invoiceNumber: (o.qbo_invoice_number as string | null) ?? null,
+      practice:
+        (o.providers as unknown as { practice_name: string } | null)?.practice_name ?? "—",
+      patient: (o.patient_name as string | null) ?? null,
+      billedCents: ((o.order_items ?? []) as { billed_cents: number }[]).reduce(
+        (a, i) => a + Number(i.billed_cents ?? 0),
+        0,
+      ),
+      collectedCents,
+      qboPaidCents,
+      deltaCents,
+    });
+  }
+  rows.sort((a, b) => (a.invoiceNumber ?? "").localeCompare(b.invoiceNumber ?? ""));
+  return { ok: true, rows };
+}
+
+/**
+ * Book every payment QuickBooks already shows. Uses fn_record_collection, the
+ * same path as recording one by hand, so commission accrues normally — but it
+ * deliberately does NOT call qboRecordPayment: the money is already in
+ * QuickBooks, and pushing it again would post the payment twice.
+ */
+export async function syncQuickBooksPayments(): Promise<
+  ActionResult & { applied?: number; totalCents?: number; failures?: string[] }
+> {
+  await requireAdmin();
+  const preview = await previewQuickBooksPayments();
+  if (!preview.ok || !preview.rows) return { ok: false, error: preview.error ?? "Preview failed" };
+
+  const supabase = await createClient();
+  const failures: string[] = [];
+  let applied = 0;
+  let totalCents = 0;
+
+  for (const row of preview.rows) {
+    const { error } = await supabase.rpc("fn_record_collection", {
+      p_order_id: row.orderId,
+      p_amount_cents: row.deltaCents,
+      p_note: `Paid in QuickBooks (invoice ${row.invoiceNumber ?? "?"}) — synced`,
+    });
+    if (error) {
+      failures.push(`${row.invoiceNumber ?? row.orderId}: ${error.message}`);
+      continue;
+    }
+    applied += 1;
+    totalCents += row.deltaCents;
+    revalidatePath(`/portal/orders/${row.orderId}`);
+  }
+
+  revalidatePath("/portal/admin/orders");
+  revalidatePath("/portal/commissions");
+  return { ok: failures.length === 0, applied, totalCents, failures, error: failures[0] };
 }
