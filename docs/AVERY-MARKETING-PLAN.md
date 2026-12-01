@@ -134,8 +134,99 @@ Reviewed every Friday against the portal, not against activity volume:
 
 ---
 
-## 7. Open decisions for Robert
+## 7. Monthly marketing program
+
+Starts once training is done (week 3). Running campaigns at untrained reps holding
+stalled providers just adds noise to a blocked funnel.
+
+### The deal, stated plainly to reps
+
+Agile runs air cover. The rep runs the ground game. Neither works alone, and
+**air cover has never closed a wound-care account by itself.**
+
+| Agile does centrally | The rep owns locally |
+|---|---|
+| Social posts targeted to the rep's territory | Walking into practices, in person |
+| Email to our house list | Lunch-and-learns and in-services |
+| The monthly kit — flyers, one-pagers, price sheets | Following up every lead by phone or in person |
+| Reimbursement support via MedNecessity | Knowing which practices in their area treat wounds |
+
+### What goes to reps each month
+
+A kit, not a task list. Small enough to actually get done.
+
+1. **One product focus** for the month, with the flyer and a provider price sheet.
+2. **One talking point** — the single reason a practice should care this month.
+3. **Two named targets** the rep picks themselves. Two, not twenty.
+4. **Social copy** they can paste onto their own LinkedIn if they want. Optional.
+
+### Monthly themes — first cycle
+
+| Month | Focus | The local story |
+|---|---|---|
+| **January** | FastSkin Patch | Made from the patient's own blood. The one product that reaches practices that have already said no to donor tissue — so the target list is the rep's own closed-lost list. |
+| **February** | Membrane line + reimbursement | Reimbursement is the #1 reason practices hesitate. Lead with MedNecessity doing benefit verification and chasing authorization on their behalf. |
+| **March** | Microlyte + APIS | The non-tissue options. APIS early-start play: begin wound management during the 30-day conservative window without spending a skin-sub application. |
+
+### The message Avery sends — draft copy
+
+> **Subject: What we're running in your territory this month**
+>
+> Hi [name],
+>
+> Starting this month we're running social ads targeted to your area, and
+> emailing the practices we already have on file. You'll see it going out —
+> some of your providers may mention it.
+>
+> Two things worth being straight about.
+>
+> First, that activity is there to warm the ground, not to close anything. No
+> practice has ever signed from an email. What closes is you walking in.
+>
+> Second, the local delivery is yours. The kit below has the flyer, the price
+> sheet and the one thing worth saying this month. Pick two practices in your
+> area and get in front of them. Two, done properly, beats a list of twenty.
+>
+> Anything you need from me — samples, a price sheet for a specific practice,
+> a registration form pre-filled — just ask and I'll turn it round same day.
+>
+> Avery
+
+### Portal support, so this is not paperwork
+
+| Build | Why |
+|---|---|
+| **Monthly kit page** in the portal — current flyer, price sheet, talking point, social copy | One link in the monthly email, nothing to attach or chase |
+| **"My two targets"** — rep names two practices for the month | The only thing a rep types, and it takes 30 seconds |
+| **Visit logging from the provider page** — one tap, already exists as touchpoints | Avery sees activity without asking anyone for a report |
+| **Territory view** — practices by state, so a rep can see their own patch | Reps with no providers have nowhere to start today |
+
+Avery never asks a rep "how did the visit go?" — she reads the touchpoint and
+follows up on the blocker, not the effort.
+
+---
+
+## 8. Two things to fix before promising reps air cover
+
+**We have no prospect list.** The only emails in the portal are the **35
+providers already signed**, across 9 states. So "emailing our list" currently
+means emailing existing customers — useful for reorders, useless as
+prospecting. Telling reps we are emailing prospects in their area would be a
+promise we cannot keep today. Either we buy or build a prospect list, or the
+message says plainly that email covers existing accounts only.
+
+**Bulk sending may not be wired up.** Email needs a Resend key and a from
+address set in production. Worth confirming before the first campaign; without
+it the social half runs and the email half silently does not.
+
+Neither blocks the local playbook, which is the half that actually closes.
+
+---
+
+## 9. Open decisions for Robert
 
 1. **MedNecessity.** 32 providers, 124 days. Is this their delay or ours? Until that is answered, Campaign A has no owner and everything else is decoration.
 2. **Suspended reps.** Five are suspended, including the only one who ever sold. Reactivate or close out? They are in every count above and distort all of them.
 3. **Training.** Who runs the session — you or Clark? Avery can schedule and chase, but not teach.
+4. **Prospect list.** Do we buy one, build one from the territories we cover, or tell reps the email half is existing accounts only?
+5. **Social budget and channels.** Which platforms, and what are we willing to spend per territory per month?
