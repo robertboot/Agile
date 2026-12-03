@@ -54,8 +54,20 @@ export async function askStitch(question: string): Promise<StitchReply> {
     .select("id")
     .single();
 
+  // @-mention whoever answers rep questions: a bare channel post generates no
+  // notification, which is how a rep question sat unanswered for half an hour.
+  const supportId = process.env.SLACK_SUPPORT_USER_ID;
   const posted = await sendSlackMessage(
-    `❓ *${user.displayName} asked:* \u201c${q}\u201d\n_Reply in this thread and it goes straight back to them in the portal._`,
+    [
+      supportId ? `<@${supportId}> ` : "",
+      `*${user.displayName}* asked in the portal:\n> ${q}\n`,
+      `_Reply in this thread — it goes straight back to them in the portal._`,
+    ].join(""),
+    undefined,
+    undefined,
+    // Without this the message posts under the Slack app's own name, which is
+    // still "Stitch".
+    { username: "Agile Portal", iconEmoji: ":office:" },
   );
   // Remember the Slack message so an in-thread reply maps back to this question.
   if (posted.ok && posted.ts && inserted?.id) {
